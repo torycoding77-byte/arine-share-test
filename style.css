@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f4f1ec; color: #222; font: 16px/1.55 system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 560px; margin: 0 auto; padding: 16px 14px 60px; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+.sub, .hint { color: #666; font-size: .88rem; margin: 4px 0 10px; }
+.guide, .card, .support { background: #fff; border-radius: 12px; padding: 14px; margin: 12px 0; }
+.guide ol { padding-left: 20px; }
+.warn { background: #b3261e; color: #fff; font-weight: 700; font-size: 1.15rem; text-align: center; border-radius: 8px; padding: 10px; margin: 0; }
+.support.bad { background: #fde7e5; color: #8c1d18; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.photos.one { grid-template-columns: 1fr; }
+.photos img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.title { font-weight: 700; margin: 10px 0 2px; }
+.body { white-space: pre-line; margin: 0; }
+.combo { border-top: 1px solid #ddd; padding-top: 12px; margin-top: 14px; }
+.can { font-size: .85rem; margin: 0 0 6px; color: #555; }
+button { width: 100%; min-height: 48px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; }
+.primary { background: #1d5c3a; color: #fff; }
+.ghost { background: #eee; color: #444; margin-top: 16px; }
+button:disabled { background: #ccc; color: #666; }
+summary { padding: 10px 0; font-weight: 600; }
+label { display: block; margin: 8px 0; font-size: .92rem; }
+input, select, textarea { display: block; width: 100%; margin-top: 3px; padding: 9px; font: inherit; border: 1px solid #bbb; border-radius: 8px; background: #fff; }
+.mono { font-family: ui-monospace, monospace; font-size: .8rem; }
+#log { padding-left: 22px; }

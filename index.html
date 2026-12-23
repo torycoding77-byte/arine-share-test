@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>블로그 앱 공유 시험 (가상 예시)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>블로그 앱 공유 시험</h1>
+  <p class="sub">모두 가상 예시입니다. 실제 식당이 아닙니다.</p>
+
+  <section class="guide">
+    <p class="warn">⚠ 발행하지 말고 닫으세요</p>
+    <ol>
+      <li><b>한 장</b> 후보를 공유해 보고 확인표를 채웁니다.</li>
+      <li><b>세 장</b> 후보를 공유해 보고 확인표를 채웁니다.</li>
+      <li>블로그 앱의 글을 <b>닫고</b>(발행·임시저장 안 함), 다른 후보로 <b>다시</b> 해 봅니다. 앞 후보의 사진이나 글이 남는지 봅니다.</li>
+    </ol>
+    <p>한 번 공유할 때마다: 버튼 → 공유 메뉴에서 네이버 블로그 → 발행 직전 화면 확인 → 닫기 → 이 페이지로 돌아와 확인표 작성. 복사·붙여넣기나 사진 다시 첨부는 하지 않습니다.</p>
+    <p>끝나면 맨 아래 <b>결과 복사</b>를 누르세요.</p>
+  </section>
+
+  <p id="support" class="support" role="status">공유 기능 확인 중…</p>
+
+  <div id="candidates"></div>
+
+  <section class="card">
+    <h2>기기 · 앱 정보</h2>
+    <p id="ua" class="mono"></p>
+    <label>네이버 블로그 앱 버전
+      <input id="appVersion" type="text" autocomplete="off" placeholder="블로그 앱 설정에서 확인">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>시도 로그</h2>
+    <p class="hint">‘공유 창 넘김’은 브라우저가 알려 준 결과일 뿐이며, 블로그에 입력되었거나 발행되었다는 뜻이 아닙니다.</p>
+    <ol id="log" class="mono"></ol>
+  </section>
+
+  <section class="card">
+    <button id="copy" type="button" class="primary">결과 복사</button>
+    <p id="copyStatus" role="status"></p>
+    <textarea id="report" rows="10" readonly hidden></textarea>
+    <button id="reset" type="button" class="ghost">기록 모두 지우기</button>
+  </section>
+</main>
+<noscript><p>이 페이지는 JavaScript가 필요합니다.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>
