@@ -1,18 +1,20 @@
 'use strict';
 
+const HASHTAGS = '#단체도시락 #케이터링 #행사도시락 #회의도시락 #가상예시';
+
 const CANDIDATES = [
   {
     id: 'single',
     name: '후보 1 · 사진 한 장',
-    title: '점심엔 어떤 국수가 좋으세요?',
-    body: '따뜻한 잔치국수와 새콤한 비빔국수.\n햇살 드는 창가에 두 그릇을 차렸어요.',
+    title: '📣 행사 날 점심, 단체 도시락으로 준비하세요',
+    body: `가상 업체 ‘예시도시락’의 단체 도시락이에요.\n밥과 반찬을 칸칸이 담아 인원수대로 가져다드려요.\n${HASHTAGS}`,
     photos: ['images/single-1.jpg'],
   },
   {
     id: 'triple',
     name: '후보 2 · 사진 세 장',
-    title: '오늘의 국수, 세 장으로 만나 보세요',
-    body: '첫 번째는 따뜻한 잔치국수, 두 번째는 새콤한 비빔국수.\n마지막 사진은 창가에 나란히 놓은 두 그릇이에요.',
+    title: '📣 회의부터 야유회까지, 케이터링 세 가지',
+    body: `첫 번째는 회의용 도시락, 두 번째는 야유회 도시락.\n마지막 사진은 행사용 케이터링 상차림이에요.\n${HASHTAGS}`,
     photos: ['images/triple-1.jpg', 'images/triple-2.jpg', 'images/triple-3.jpg'],
   },
 ];
@@ -36,6 +38,41 @@ const CHECKS = [
   { key: 'direct', label: '붙여넣기·재첨부 없이 발행 직전 화면까지', options: ['갔음', '못 갔음'] },
   { key: 'memo', label: '메모 (이전 글 잔여, 줄바꿈 등)' },
 ];
+
+// 사진만 공유하고 글은 클립보드로 옮기는 방식. copies 순서대로 복사한다.
+const METHODS = [
+  {
+    id: 'a',
+    name: '(가) 본문만 복사',
+    button: '본문 복사 + 사진 공유',
+    copies: (c) => [['본문', c.body]],
+    guide: '블로그 앱에서 제목 칸은 직접 입력하고, 본문 칸을 길게 눌러 붙여넣기 하세요.',
+  },
+  {
+    id: 'b',
+    name: '(나) 제목 → 본문 차례로 복사',
+    button: '제목·본문 차례로 복사 + 사진 공유',
+    copies: (c) => [['제목', c.title], ['본문', c.body]],
+    guide: '키보드의 클립보드(📋)를 열어 제목 칸에는 📣로 시작하는 글을, 본문 칸에는 긴 글을 고르세요. 클립보드 기록이 꺼져 있으면 먼저 켜야 합니다.',
+  },
+  {
+    id: 'c',
+    name: '(다) 한 덩어리로 복사',
+    button: '제목+본문 한 번에 복사 + 사진 공유',
+    copies: (c) => [['제목+본문', `${c.title}\n\n${c.body}`]],
+    guide: '본문 칸에 한 번 붙여넣은 뒤, 첫 줄(제목)을 잘라내 제목 칸으로 옮기세요.',
+  },
+];
+
+const COPY_CHECKS = [
+  { key: 'pastes', label: '붙여넣기 몇 번 했나', options: ['0번', '1번', '2번', '3번', '4번 이상'] },
+  { key: 'titleIn', label: '제목 칸에 제목이 들어갔나', options: ['붙여넣기로 들어감', '직접 입력함', '안 들어감'] },
+  { key: 'trouble', label: '불편한 점' },
+];
+
+// 키보드 클립보드 기록이 첫 번째 글을 놓치지 않도록 두 복사 사이에 두는 간격(ms).
+// 공유는 누른 뒤 약 5초 안에 불러야 하므로 짧게 둔다.
+const COPY_GAP = 700;
 
 const STORE = 'share-test-v1';
 const state = load();
@@ -126,6 +163,90 @@ function share(what, data) {
   );
 }
 
+// 성공하면 true. 실패는 로그에 남긴다.
+async function copyText(what, label, text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    addLog(what, `${label} 복사 실패 (${errorText(error)})`);
+    return false;
+  }
+}
+
+async function copyThenShare(what, copies, files, status) {
+  status.textContent = '복사 중…';
+  for (const [i, [label, text]] of copies.entries()) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, COPY_GAP));
+    if (!await copyText(what, label, text)) {
+      status.textContent = `${label} 복사 실패 — 사진은 공유하지 않았습니다. 다시 눌러 주세요.`;
+      return;
+    }
+  }
+  const copied = copies.map(([label]) => label).join(' → ');
+  addLog(what, `${copied} 복사됨`);
+  status.textContent = `${copied} 복사됨. 공유 메뉴에서 네이버 블로그를 고르세요.`;
+  share(what, { files });
+}
+
+function renderCopyCandidate(candidate) {
+  const waiting = [];
+  const methods = METHODS.map((method) => {
+    const key = `${candidate.id}-copy-${method.id}`;
+    const what = `[복사] ${candidate.name} ${method.name}`;
+    const status = el('p', { className: 'can', role: 'status' });
+    const button = el('button', { type: 'button', className: 'primary', disabled: true }, `${method.name.slice(0, 3)} ${method.button}`);
+    button.dataset.key = key;
+    waiting.push({ button, run: (files) => copyThenShare(what, method.copies(candidate), files, status) });
+    const nodes = [button, el('p', { className: 'hint' }, method.guide)];
+
+    if (method.id === 'b') {
+      // 한 번에 연속 복사·공유가 폰에서 안 될 때 쓰는 두 단계 방식.
+      const first = el('button', { type: 'button', className: 'secondary' }, '① 제목 복사');
+      const second = el('button', { type: 'button', className: 'secondary', disabled: true }, '② 본문 복사 + 사진 공유');
+      first.dataset.key = `${key}-step1`;
+      second.dataset.key = `${key}-step2`;
+      first.onclick = async () => {
+        if (!await copyText(`${what} 두 단계`, '제목', candidate.title)) {
+          status.textContent = '제목 복사 실패 — 다시 눌러 주세요.';
+          return;
+        }
+        addLog(`${what} 두 단계`, '제목 복사됨');
+        status.textContent = '제목 복사됨. 이어서 ②를 누르세요.';
+      };
+      waiting.push({ button: second, run: (files) => copyThenShare(`${what} 두 단계`, [['본문', candidate.body]], files, status) });
+      nodes.push(el('p', { className: 'hint' }, '위 버튼으로 제목이 기록에 안 남거나 공유 창이 안 뜨면, ①② 두 번 눌러 해 보세요.'), first, second);
+    }
+
+    const checklist = el('details', {}, el('summary', {}, `확인표 ${method.name}`), ...COPY_CHECKS.map((c) => checkField(key, c)));
+    return el('div', { className: 'combo' }, ...nodes, status, checklist);
+  });
+
+  const loading = el('p', { className: 'can' }, '사진 불러오는 중…');
+  $('#copyCandidates').append(el('section', { className: 'card' },
+    el('h2', {}, candidate.name),
+    renderPhotos(candidate),
+    el('p', { className: 'title' }, candidate.title),
+    el('p', { className: 'body' }, candidate.body),
+    loading,
+    ...methods));
+
+  loadFiles(candidate).then((files) => {
+    loading.remove();
+    for (const { button, run } of waiting) {
+      button.disabled = !navigator.share;
+      button.onclick = () => run(files);
+    }
+  }, (error) => {
+    loading.textContent = `사진 불러오기 실패: ${error.message} — 새로고침 해 주세요`;
+  });
+}
+
+function renderPhotos(candidate) {
+  return el('div', { className: candidate.photos.length === 1 ? 'photos one' : 'photos' },
+    ...candidate.photos.map((src, i) => el('img', { src, width: 1080, height: 1080, alt: `${candidate.name} 사진 ${i + 1}` })));
+}
+
 function checkField(key, check) {
   const saved = state.checks[key]?.[check.key] ?? '';
   const input = check.options
@@ -149,8 +270,6 @@ async function loadFiles(candidate) {
 }
 
 function renderCandidate(candidate) {
-  const photos = el('div', { className: candidate.photos.length === 1 ? 'photos one' : 'photos' },
-    ...candidate.photos.map((src, i) => el('img', { src, width: 1080, height: 1080, alt: `${candidate.name} 사진 ${i + 1}` })));
   const combos = COMBOS.map((combo) => {
     const key = `${candidate.id}-${combo.id}`;
     const can = el('p', { className: 'can' }, '사진 불러오는 중…');
@@ -162,7 +281,7 @@ function renderCandidate(candidate) {
 
   $('#candidates').append(el('section', { className: 'card' },
     el('h2', {}, candidate.name),
-    photos,
+    renderPhotos(candidate),
     el('p', { className: 'title' }, candidate.title),
     el('p', { className: 'body' }, candidate.body),
     ...combos.map((c) => c.node)));
@@ -195,18 +314,23 @@ function buildReport() {
     `User-Agent: ${deviceText()}`,
     `블로그 앱 버전: ${state.appVersion || '(미입력)'}`,
     '',
-    '== 확인표 ==',
   ];
-  for (const candidate of CANDIDATES) {
-    for (const combo of COMBOS) {
-      const values = state.checks[`${candidate.id}-${combo.id}`] ?? {};
-      lines.push(`# ${candidate.name} ${combo.name}`);
-      if (!Object.values(values).some(Boolean)) {
-        lines.push('  (미작성)');
-        continue;
-      }
-      for (const check of CHECKS) lines.push(`  ${check.label}: ${values[check.key] || '(미입력)'}`);
+  const addChecks = (heading, key, checks) => {
+    const values = state.checks[key] ?? {};
+    lines.push(`# ${heading}`);
+    if (!Object.values(values).some(Boolean)) {
+      lines.push('  (미작성)');
+      return;
     }
+    for (const check of checks) lines.push(`  ${check.label}: ${values[check.key] || '(미입력)'}`);
+  };
+  lines.push('== 확인표: 사진 공유 + 글 복사 ==');
+  for (const candidate of CANDIDATES) {
+    for (const method of METHODS) addChecks(`${candidate.name} ${method.name}`, `${candidate.id}-copy-${method.id}`, COPY_CHECKS);
+  }
+  lines.push('', '== 확인표: 한 번에 공유 ==');
+  for (const candidate of CANDIDATES) {
+    for (const combo of COMBOS) addChecks(`${candidate.name} ${combo.name}`, `${candidate.id}-${combo.id}`, CHECKS);
   }
   lines.push('', '== 시도 로그 ==');
   lines.push(...(state.log.length ? state.log.map((e) => `${e.at} · ${e.what} · ${e.result}`) : ['(없음)']));
@@ -236,6 +360,7 @@ function init() {
     support.classList.add('bad');
   }
 
+  CANDIDATES.forEach(renderCopyCandidate);
   CANDIDATES.forEach(renderCandidate);
 
   $('#ua').textContent = deviceText();

@@ -1,6 +1,5 @@
-"""가상 국수 사진(JPEG)을 직접 그려서 만든다. 실행: python tools/make_images.py (Pillow, 맑은 고딕 필요)"""
+"""가상 도시락 사진(JPEG)을 직접 그려서 만든다. 실행: python tools/make_images.py (Pillow, 맑은 고딕 필요)"""
 from pathlib import Path
-import math
 import random
 from PIL import Image, ImageDraw, ImageFont
 
@@ -24,40 +23,39 @@ def table():
     return img
 
 
-def bowl(d, cx, cy, r, kind, seed):
+def box(d, cx, cy, w, seed):
+    """칸이 나뉜 도시락 하나. w는 가로 길이."""
     rnd = random.Random(seed)
+    h = w * 0.72
+    x0, y0 = cx - w / 2, cy - h / 2
 
-    def disc(x, y, rad, color):
-        d.ellipse([x - rad, y - rad, x + rad, y + rad], fill=color)
+    def cell(fx0, fy0, fx1, fy1, color):
+        area = [x0 + w * fx0, y0 + h * fy0, x0 + w * fx1, y0 + h * fy1]
+        d.rounded_rectangle(area, radius=w * 0.03, fill=color)
+        return area
 
-    disc(cx + 14, cy + 20, r, (110, 74, 46))
-    disc(cx, cy, r, (245, 242, 234))
-    disc(cx, cy, r * 0.88, (64, 98, 140))
-    disc(cx, cy, r * 0.83, (228, 190, 112) if kind == "warm" else (236, 232, 222))
-    noodle = (252, 240, 205) if kind == "warm" else (222, 92, 54)
-    for _ in range(150):
-        a, q = rnd.random() * math.tau, rnd.random() ** 0.5 * r * 0.5
-        x, y, s = cx + math.cos(a) * q, cy + math.sin(a) * q, r * (0.1 + rnd.random() * 0.14)
-        start = rnd.randrange(360)
-        d.arc([x - s, y - s, x + s, y + s], start, start + 200, fill=noodle, width=max(3, int(r * 0.022)))
-    colors = [(78, 140, 62), (245, 205, 60), (232, 120, 40)] if kind == "warm" else [(78, 140, 62), (120, 170, 80), (176, 36, 30)]
-    for i, color in enumerate(colors):
-        for _ in range(12):
-            x = cx + math.cos(i * 2.1 + 0.4) * r * 0.32 + rnd.uniform(-1, 1) * r * 0.13
-            y = cy + math.sin(i * 2.1 + 0.4) * r * 0.32 + rnd.uniform(-1, 1) * r * 0.13
-            disc(x, y, r * 0.035, color)
-    if kind == "cold":  # 삶은 달걀 반쪽
-        disc(cx, cy, r * 0.17, (252, 250, 242))
-        disc(cx, cy, r * 0.085, (244, 180, 40))
-    for off in (0, 34):
-        d.line([cx + r * 0.55 + off, cy - r * 1.02, cx + r * 0.98 + off, cy + r * 0.55], fill=(92, 56, 34), width=14)
+    def scatter(area, colors, count, size):
+        ax0, ay0, ax1, ay1 = area
+        for _ in range(count):
+            x = rnd.uniform(ax0 + size, ax1 - size)
+            y = rnd.uniform(ay0 + size, ay1 - size)
+            d.ellipse([x - size, y - size, x + size, y + size], fill=rnd.choice(colors))
+
+    d.rounded_rectangle([x0 + 14, y0 + 20, x0 + w + 14, y0 + h + 20], radius=w * 0.06, fill=(110, 74, 46))
+    d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=w * 0.06, fill=(48, 36, 32))
+    rice = cell(0.04, 0.05, 0.52, 0.95, (248, 246, 238))
+    scatter(rice, [(228, 224, 212)], 130, w * 0.008)
+    scatter(rice, [(40, 40, 40)], 14, w * 0.006)
+    scatter(cell(0.55, 0.05, 0.96, 0.34, (236, 226, 206)), [(245, 205, 60), (250, 220, 90)], 14, w * 0.035)
+    scatter(cell(0.55, 0.37, 0.96, 0.66, (236, 226, 206)), [(150, 72, 40), (176, 90, 48)], 18, w * 0.03)
+    scatter(cell(0.55, 0.69, 0.96, 0.95, (236, 226, 206)), [(78, 140, 62), (200, 50, 36), (232, 120, 40)], 40, w * 0.018)
 
 
-def save(name, number, caption, bowls, badge):
+def save(name, number, caption, boxes, badge):
     img = table()
     d = ImageDraw.Draw(img)
-    for spec in bowls:
-        bowl(d, *spec)
+    for spec in boxes:
+        box(d, *spec)
     d.rounded_rectangle([40, 40, 500, 300], radius=36, fill=badge)
     d.text((270, 164), number, font=font(180), fill="white", anchor="mm")
     d.rounded_rectangle([40, 930, 1040, 1040], radius=28, fill=(255, 255, 255))
@@ -66,9 +64,9 @@ def save(name, number, caption, bowls, badge):
 
 
 OUT.mkdir(exist_ok=True)
-save("single-1.jpg", "1/1", "한 장 후보: 두 가지 국수",
-     [(320, 660, 235, "warm", 1), (770, 500, 235, "cold", 2)], (40, 40, 40))
-save("triple-1.jpg", "1/3", "첫 번째: 잔치국수", [(540, 610, 300, "warm", 3)], (190, 40, 40))
-save("triple-2.jpg", "2/3", "두 번째: 비빔국수", [(540, 610, 300, "cold", 4)], (30, 120, 60))
-save("triple-3.jpg", "3/3", "세 번째: 창가의 두 그릇",
-     [(310, 620, 230, "warm", 5), (760, 620, 230, "cold", 6)], (30, 70, 170))
+save("single-1.jpg", "1/1", "한 장 후보: 단체 도시락",
+     [(300, 700, 440, 1), (780, 500, 440, 2)], (40, 40, 40))
+save("triple-1.jpg", "1/3", "첫 번째: 회의용 도시락", [(540, 620, 720, 3)], (190, 40, 40))
+save("triple-2.jpg", "2/3", "두 번째: 야유회 도시락", [(540, 620, 720, 4)], (30, 120, 60))
+save("triple-3.jpg", "3/3", "세 번째: 케이터링 상차림",
+     [(300, 500, 420, 5), (780, 500, 420, 6), (540, 760, 420, 7)], (30, 70, 170))
